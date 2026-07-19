@@ -654,6 +654,94 @@ function getFieldError(fieldName) {
   }
 }
 
+/** Show or clear a field-specific validation message */
+function setFieldValidity(fieldName, showError) {
+  const field = select(`.field[data-field="${fieldName}"]`);
+  if (!field) return false;
+
+  const error = getFieldError(fieldName);
+  const errorText = field.querySelector('.error-text');
+
+  if (error && showError) {
+    field.classList.add('invalid');
+    if (errorText) errorText.textContent = error;
+  } else {
+    field.classList.remove('invalid');
+    if (errorText) errorText.textContent = '';
+  }
+
+  return !error;
+}
+
+/** Check all five validated fields and return how many are valid */
+function countValidFields() {
+  const fields = ['fullName', 'email', 'password', 'role', 'bio'];
+  return fields.filter((name) => !getFieldError(name)).length;
+}
+
+/** 9. Count valid fields and display overall form status */
+function updateFormStatus() {
+  const valid = countValidFields();
+  const formStatus = select('#formStatus');
+  const validFieldCount = select('#validFieldCount');
+
+  if (formStatus) {
+    formStatus.textContent = valid === 5 ? 'Complete' : 'Incomplete';
+  }
+
+  if (validFieldCount) {
+    validFieldCount.textContent = `${valid} of 5 fields valid`;
+  }
+}
+
+/** 6. Calculate and display password strength */
+function updatePasswordStrength(password) {
+  const bar = select('#strengthBar');
+  const text = select('#strengthText');
+  if (!bar || !text) return;
+
+  let label = 'none';
+  let width = '0%';
+  let color = 'var(--danger)';
+
+  if (password.length === 0) {
+    label = 'none';
+    width = '0%';
+    color = 'var(--danger)';
+  } else if (password.length < 6) {
+    label = 'weak';
+    width = '33%';
+    color = 'var(--danger)';
+  } else if (password.length < 10 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    label = 'medium';
+    width = '66%';
+    color = 'var(--accent)';
+  } else {
+    label = 'strong';
+    width = '100%';
+    color = 'var(--success)';
+  }
+
+  // Extra boost when password meets the full validation rule
+  if (/^(?=.*[A-Za-z])(?=.*\d).{10,}$/.test(password)) {
+    label = 'strong';
+    width = '100%';
+    color = 'var(--success)';
+  }
+
+  bar.style.width = width;
+  bar.style.background = color;
+  text.textContent = `Password strength: ${label}`;
+}
+
+/** 7. Count biography characters */
+function updateBioCount() {
+  const bio = select('#bio');
+  const bioCount = select('#bioCount');
+  if (!bio || !bioCount) return;
+  bioCount.textContent = String(bio.value.length);
+}
+
 
 document.addEventListener('DOMContentLoaded', () => {
   // TODO: Call the correct initialisation functions.
