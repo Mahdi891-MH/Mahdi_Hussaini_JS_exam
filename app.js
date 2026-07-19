@@ -311,13 +311,98 @@ function bindTaskEvents() {
 }
 
 
+/* PAGE 2 — Dynamic Product Explorer */
+
+const CART_KEY = 'codelab-cart';
+let cart = [];
 
 function initialiseProducts() {
   // TODO: Render starterProducts as cards.
   // TODO: Implement search, category filtering, and sorting.
   // TODO: Implement product details modal.
   // TODO: Implement cart drawer, quantities, removal, totals, and localStorage.
+
+  // Restore cart from localStorage
+  const savedCart = loadJSON(CART_KEY, []);
+  cart = Array.isArray(savedCart) ? savedCart : [];
 }
+
+/** Search, filter, and sort products, then return the visible list */
+function getVisibleProducts() {
+  const search = (select('#productSearch')?.value || '').trim().toLowerCase();
+  const category = select('#categoryFilter')?.value || 'all';
+  const sort = select('#sortProducts')?.value || 'default';
+
+  let results = starterProducts.filter((product) => {
+    const matchesSearch =
+      !search ||
+      product.name.toLowerCase().includes(search) ||
+      product.description.toLowerCase().includes(search);
+
+    const matchesCategory = category === 'all' || product.category === category;
+    return matchesSearch && matchesCategory;
+  });
+
+  // Sort by name or price (keep a copy so starterProducts stays unchanged)
+  results = [...results];
+
+  if (sort === 'price-low') {
+    results.sort((a, b) => a.price - b.price);
+  } else if (sort === 'price-high') {
+    results.sort((a, b) => b.price - a.price);
+  } else if (sort === 'name') {
+    results.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  return results;
+}
+
+/** 1. Render product cards from the data array */
+function renderProducts() {
+  const grid = select('#productGrid');
+  const visibleCount = select('#visibleCount');
+  if (!grid) return;
+
+  const products = getVisibleProducts();
+
+  // 5. Display the number of visible products
+  if (visibleCount) {
+    visibleCount.textContent = `${products.length} item${products.length === 1 ? '' : 's'}`;
+  }
+
+  if (!products.length) {
+    grid.innerHTML = `<div class="empty-state">No products match your search or filter.</div>`;
+    return;
+  }
+
+  grid.innerHTML = products
+    .map(
+      (product) => `
+      <article class="panel product-card" data-id="${product.id}" style="--product-a:${product.a}; --product-b:${product.b};">
+        <div class="product-art">
+          <div class="product-icon">${escapeHTML(product.icon)}</div>
+          <small>${escapeHTML(product.category)}</small>
+        </div>
+        <div class="product-content">
+          <h3>${escapeHTML(product.name)}</h3>
+          <p>${escapeHTML(product.description)}</p>
+          <div class="product-bottom">
+            <div class="price">
+              <strong>$${product.price}</strong>
+              <span> one-time</span>
+            </div>
+            <div class="product-buttons">
+              <button class="btn btn-outline btn-small" type="button" data-action="view">View</button>
+              <button class="btn btn-primary btn-small" type="button" data-action="add">Add</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    `
+    )
+    .join('');
+}
+
 
 function initialiseRegistration() {
   // TODO: Create validation rules for all fields.
@@ -340,6 +425,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (page === 'tasks') {
     initialiseTasks();
+  } else if (page === 'products') {
+    initialiseProducts();
   }
 
 });
