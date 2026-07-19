@@ -607,6 +607,7 @@ function bindProductEvents() {
 }
 
 
+/* PAGE 3 — Smart Registration Form */
 
 function initialiseRegistration() {
   // TODO: Create validation rules for all fields.
@@ -615,6 +616,44 @@ function initialiseRegistration() {
   // TODO: Update profile preview and biography counter in real time.
   // TODO: Display the success modal only after valid submission.
 }
+
+/** Validation rules for each field (returns error message or empty string) */
+function getFieldError(fieldName) {
+  const fullName = select('#fullName')?.value.trim() || '';
+  const email = select('#email')?.value.trim() || '';
+  const password = select('#password')?.value || '';
+  const role = select('#role')?.value || '';
+  const bio = select('#bio')?.value.trim() || '';
+
+  switch (fieldName) {
+    case 'fullName':
+      if (fullName.length < 3) return 'Enter at least 3 characters.';
+      return '';
+    case 'email': {
+      // 3. Validate email with a regular expression
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailPattern.test(email)) return 'Enter a valid email address.';
+      return '';
+    }
+    case 'password': {
+      // 4. At least 8 characters containing letters and numbers
+      const passwordPattern = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+      if (!passwordPattern.test(password)) {
+        return 'Use 8+ characters with letters and numbers.';
+      }
+      return '';
+    }
+    case 'role':
+      if (!role) return 'Select a role.';
+      return '';
+    case 'bio':
+      if (bio.length < 20) return 'Write at least 20 characters.';
+      return '';
+    default:
+      return '';
+  }
+}
+
 
 document.addEventListener('DOMContentLoaded', () => {
   // TODO: Call the correct initialisation functions.
@@ -631,6 +670,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initialiseTasks();
   } else if (page === 'products') {
     initialiseProducts();
+  } else if (page === 'registration') {
+    initialiseRegistration();
   }
-
 });
