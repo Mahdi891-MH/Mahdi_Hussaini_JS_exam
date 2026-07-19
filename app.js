@@ -60,6 +60,22 @@ function escapeHTML(value) {
 }
 
 // TODO 2: Implement showToast(message).
+let toastTimer = null;
+
+function showToast(message) {
+  const toast = select('#toast');
+  if (!toast) return;
+
+  toast.textContent = message;
+  toast.classList.add('show');
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 2200);
+}
+
+
 // TODO 3: Implement the light/dark theme toggle with localStorage.
 
 function initialiseTasks() {
@@ -87,3 +103,5 @@ function initialiseRegistration() {
 document.addEventListener('DOMContentLoaded', () => {
   // TODO: Call the correct initialisation functions.
 });
+
+// showToast("Hello world");
