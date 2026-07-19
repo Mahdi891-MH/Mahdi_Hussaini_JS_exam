@@ -77,6 +77,26 @@ function showToast(message) {
 
 
 // TODO 3: Implement the light/dark theme toggle with localStorage.
+const THEME_KEY = 'codelab-theme';
+
+function applyTheme(theme) {
+  document.body.classList.toggle('dark', theme === 'dark');
+  saveJSON(THEME_KEY, theme);
+}
+
+function initialiseTheme() {
+  const savedTheme = loadJSON(THEME_KEY, 'light');
+  applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+
+  selectAll('.theme-toggle').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextTheme = document.body.classList.contains('dark') ? 'light' : 'dark';
+      applyTheme(nextTheme);
+      showToast(nextTheme === 'dark' ? 'Dark theme enabled.' : 'Light theme enabled.');
+    });
+  });
+}
+
 
 function initialiseTasks() {
   // TODO: Load tasks from localStorage or starterTasks.
@@ -104,4 +124,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // TODO: Call the correct initialisation functions.
 });
 
-// showToast("Hello world");
+// showToast("This is toast");
+
+document.addEventListener('DOMContentLoaded', () => {
+  initialiseTheme();
+
+});
