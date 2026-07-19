@@ -325,6 +325,10 @@ function initialiseProducts() {
   // Restore cart from localStorage
   const savedCart = loadJSON(CART_KEY, []);
   cart = Array.isArray(savedCart) ? savedCart : [];
+  
+  renderProducts();
+  updateCartUI();
+  bindProductEvents();
 }
 
 /** Search, filter, and sort products, then return the visible list */
@@ -402,6 +406,206 @@ function renderProducts() {
     )
     .join('');
 }
+
+function findProduct(id) {
+  return starterProducts.find((product) => product.id === id);
+}
+
+function persistCart() {
+  saveJSON(CART_KEY, cart);
+}
+
+/** 10. Calculate and display live cart count and total */
+function updateCartUI() {
+  const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const total = cart.reduce((sum, item) => {
+    const product = findProduct(item.id);
+    return sum + (product ? product.price * item.quantity : 0);
+  }, 0);
+
+  const cartCount = select('#cartCount');
+  const cartTotal = select('#cartTotal');
+  const cartItems = select('#cartItems');
+
+  if (cartCount) cartCount.textContent = String(count);
+  if (cartTotal) cartTotal.textContent = `$${total}`;
+
+  if (!cartItems) return;
+
+  if (!cart.length) {
+    cartItems.innerHTML = `<div class="empty-state">Your cart is empty.</div>`;
+    return;
+  }
+
+  cartItems.innerHTML = cart
+    .map((item) => {
+      const product = findProduct(item.id);
+      if (!product) return '';
+
+      return `
+        <div class="cart-item" data-id="${product.id}">
+          <div>
+            <strong>${escapeHTML(product.name)}</strong>
+            <small>$${product.price} each</small>
+            <div class="qty">
+              <button type="button" data-action="decrease" aria-label="Decrease quantity">−</button>
+              <span>${item.quantity}</span>
+              <button type="button" data-action="increase" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          <button class="icon-btn" type="button" data-action="remove" aria-label="Remove item">×</button>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+/** 7. Add a product to the shopping cart */
+function addToCart(productId) {
+  const product = findProduct(productId);
+  if (!product) return;
+
+  const existing = cart.find((item) => item.id === productId);
+  if (existing) {
+    existing.quantity += 1;
+  } else {
+    cart.push({ id: productId, quantity: 1 });
+  }
+
+  persistCart();
+  updateCartUI();
+  showToast(`${product.name} added to cart.`);
+}
+
+/** 6. Open product-details modal */
+function openProductModal(productId) {
+  const product = findProduct(productId);
+  const modal = select('#productModal');
+  const overlay = select('#overlay');
+  const modalBody = select('#modalBody');
+  if (!product || !modal || !modalBody) return;
+
+  modalBody.innerHTML = `
+    <div class="modal-product" style="--product-a:${product.a}; --product-b:${product.b};">
+      <div class="modal-art">${escapeHTML(product.icon)}</div>
+      <div>
+        <span class="badge">${escapeHTML(product.category)}</span>
+        <h3 style="margin:8px 0 6px;">${escapeHTML(product.name)}</h3>
+        <p class="helper" style="margin-bottom:12px;">${escapeHTML(product.description)}</p>
+        <strong style="display:block; margin-bottom:14px; font-size:1.25rem;">$${product.price}</strong>
+        <button class="btn btn-primary" type="button" data-action="modal-add" data-id="${product.id}">Add to Cart</button>
+      </div>
+    </div>
+  `;
+
+  modal.classList.add('show');
+  overlay?.classList.add('show');
+}
+
+function closeProductModal() {
+  select('#productModal')?.classList.remove('show');
+  // Keep overlay if the cart drawer is still open
+  if (!select('#cartDrawer')?.classList.contains('show')) {
+    select('#overlay')?.classList.remove('show');
+  }
+}
+
+/** 8. Open / close the cart drawer */
+function openCart() {
+  closeProductModal();
+  select('#cartDrawer')?.classList.add('show');
+  select('#overlay')?.classList.add('show');
+}
+
+function closeCart() {
+  select('#cartDrawer')?.classList.remove('show');
+  if (!select('#productModal')?.classList.contains('show')) {
+    select('#overlay')?.classList.remove('show');
+  }
+}
+
+function bindProductEvents() {
+  // 2–4. Search, category filter, and sort
+  select('#productSearch')?.addEventListener('input', renderProducts);
+  select('#categoryFilter')?.addEventListener('change', renderProducts);
+  select('#sortProducts')?.addEventListener('change', renderProducts);
+
+  // View / Add from product cards
+  select('#productGrid')?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+
+    const card = button.closest('.product-card');
+    if (!card) return;
+
+    const id = Number(card.dataset.id);
+    const action = button.dataset.action;
+
+    if (action === 'view') openProductModal(id);
+    if (action === 'add') addToCart(id);
+  });
+
+  // Add from inside the modal
+  select('#modalBody')?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action="modal-add"]');
+    if (!button) return;
+    addToCart(Number(button.dataset.id));
+  });
+
+  select('#closeModal')?.addEventListener('click', closeProductModal);
+  select('#openCart')?.addEventListener('click', openCart);
+  select('#closeCart')?.addEventListener('click', closeCart);
+
+  // Overlay closes modal and/or cart
+  select('#overlay')?.addEventListener('click', () => {
+    closeProductModal();
+    closeCart();
+  });
+
+  // 9. Increase, decrease, and remove cart quantities
+  select('#cartItems')?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+
+    const row = button.closest('.cart-item');
+    if (!row) return;
+
+    const id = Number(row.dataset.id);
+    const item = cart.find((entry) => entry.id === id);
+    if (!item) return;
+
+    const action = button.dataset.action;
+
+    if (action === 'increase') {
+      item.quantity += 1;
+    }
+
+    if (action === 'decrease') {
+      item.quantity -= 1;
+      if (item.quantity <= 0) {
+        cart = cart.filter((entry) => entry.id !== id);
+      }
+    }
+
+    if (action === 'remove') {
+      cart = cart.filter((entry) => entry.id !== id);
+      showToast('Item removed from cart.');
+    }
+
+    persistCart();
+    updateCartUI();
+  });
+
+  // Simple checkout feedback
+  select('#checkoutBtn')?.addEventListener('click', () => {
+    if (!cart.length) {
+      showToast('Your cart is empty.');
+      return;
+    }
+    showToast('Checkout is a demo action — cart kept for practice.');
+  });
+}
+
 
 
 function initialiseRegistration() {
