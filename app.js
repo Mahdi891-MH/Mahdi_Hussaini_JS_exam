@@ -615,6 +615,12 @@ function initialiseRegistration() {
   // TODO: Implement show/hide password and strength indicator.
   // TODO: Update profile preview and biography counter in real time.
   // TODO: Display the success modal only after valid submission.
+
+  bindRegistrationEvents();
+  updateFormStatus();
+  updatePasswordStrength('');
+  updateBioCount();
+  updateProfilePreview();
 }
 
 /** Validation rules for each field (returns error message or empty string) */
@@ -742,10 +748,125 @@ function updateBioCount() {
   bioCount.textContent = String(bio.value.length);
 }
 
+/** Build initials from a full name (e.g. "Amina Rahimi" → "AR") */
+function getInitials(name) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'ST';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
-document.addEventListener('DOMContentLoaded', () => {
-  // TODO: Call the correct initialisation functions.
-});
+/** 8. Live profile preview while typing */
+function updateProfilePreview() {
+  const name = select('#fullName')?.value.trim() || '';
+  const email = select('#email')?.value.trim() || '';
+  const role = select('#role')?.value || '';
+  const bio = select('#bio')?.value.trim() || '';
+
+  const previewAvatar = select('#previewAvatar');
+  const previewName = select('#previewName');
+  const previewRole = select('#previewRole');
+  const previewEmail = select('#previewEmail');
+  const previewBio = select('#previewBio');
+
+  if (previewAvatar) previewAvatar.textContent = getInitials(name);
+  if (previewName) previewName.textContent = name || 'Student Name';
+  if (previewRole) previewRole.textContent = role || 'Selected role';
+  if (previewEmail) previewEmail.textContent = email || 'student@example.com';
+  if (previewBio) {
+    previewBio.textContent = bio || 'Your biography will appear here while you type.';
+  }
+}
+
+function validateAllFields(showErrors) {
+  const fields = ['fullName', 'email', 'password', 'role', 'bio'];
+  const results = fields.map((name) => setFieldValidity(name, showErrors));
+  updateFormStatus();
+  return results.every(Boolean);
+}
+
+function openSuccessModal() {
+  const name = select('#fullName')?.value.trim() || 'Student';
+  const role = select('#role')?.value || 'student';
+  const successMessage = select('#successMessage');
+
+  if (successMessage) {
+    successMessage.textContent = `${name}, your ${role} profile is ready.`;
+  }
+
+  select('#successModal')?.classList.add('show');
+  select('#overlay')?.classList.add('show');
+}
+
+function closeSuccessModal() {
+  select('#successModal')?.classList.remove('show');
+  select('#overlay')?.classList.remove('show');
+}
+
+function bindRegistrationEvents() {
+  const form = select('#registrationForm');
+  const fieldsToWatch = ['fullName', 'email', 'password', 'role', 'bio'];
+
+  // Live preview, strength, bio count, and soft validation while typing
+  fieldsToWatch.forEach((fieldName) => {
+    const element = select(`#${fieldName}`);
+    if (!element) return;
+
+    const eventName = fieldName === 'role' ? 'change' : 'input';
+
+    element.addEventListener(eventName, () => {
+      if (fieldName === 'password') {
+        updatePasswordStrength(element.value);
+      }
+      if (fieldName === 'bio') {
+        updateBioCount();
+      }
+
+      updateProfilePreview();
+
+      // Clear error once the field becomes valid; keep error visible if still invalid after a failed submit
+      const field = select(`.field[data-field="${fieldName}"]`);
+      const hasErrorShown = field?.classList.contains('invalid');
+      setFieldValidity(fieldName, Boolean(hasErrorShown));
+      updateFormStatus();
+    });
+  });
+
+  // 5. Show / hide password
+  select('#togglePassword')?.addEventListener('click', () => {
+    const password = select('#password');
+    const toggle = select('#togglePassword');
+    if (!password || !toggle) return;
+
+    const showing = password.type === 'text';
+    password.type = showing ? 'password' : 'text';
+    toggle.textContent = showing ? 'Show' : 'Hide';
+  });
+
+  // 10. Show success modal only when all requirements are satisfied
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const fieldsOk = validateAllFields(true);
+    const termsChecked = select('#terms')?.checked;
+
+    if (!fieldsOk) {
+      showToast('Please fix the highlighted fields.');
+      return;
+    }
+
+    if (!termsChecked) {
+      showToast('Please confirm the information checkbox.');
+      return;
+    }
+
+    openSuccessModal();
+  });
+
+  select('#closeSuccess')?.addEventListener('click', closeSuccessModal);
+  select('#overlay')?.addEventListener('click', closeSuccessModal);
+}
+
 
 // showToast("This is toast");
 
